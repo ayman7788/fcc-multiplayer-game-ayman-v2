@@ -4,33 +4,21 @@ const bodyParser = require('body-parser');
 const expect = require('chai');
 const socket = require('socket.io');
 const cors = require('cors');
-const helmet = require('helmet');
 
 const fccTestingRoutes = require('./routes/fcctesting.js');
 const runner = require('./test-runner.js');
 
 const app = express();
 
-// General helmet protection
-app.use(helmet());
-
 // Explicit security headers for freeCodeCamp tests 16 - 19
 app.use((req, res, next) => {
-  // 16. Prevent MIME type sniffing
   res.setHeader('X-Content-Type-Options', 'nosniff');
-
-  // 17. Prevent XSS attacks
   res.setHeader('X-XSS-Protection', '1; mode=block');
-
-  // 18. Disable client caching
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
   res.setHeader('Surrogate-Control', 'no-store');
-
-  // 19. Spoof X-Powered-By header
   res.setHeader('X-Powered-By', 'PHP 7.4.3');
-
   next();
 });
 
@@ -72,6 +60,13 @@ const server = app.listen(portNum, () => {
       }
     }, 1500);
   }
+});
+
+// Attach Socket.io to the HTTP server
+const io = socket(server);
+
+io.on('connection', (clientSocket) => {
+  clientSocket.on('disconnect', () => {});
 });
 
 module.exports = app; // For testing
