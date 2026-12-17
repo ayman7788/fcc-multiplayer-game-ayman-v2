@@ -19,6 +19,16 @@ app.use((req, res, next) => {
   res.setHeader('Expires', '0');
   res.setHeader('Surrogate-Control', 'no-store');
   res.setHeader('X-Powered-By', 'PHP 7.4.3');
+
+  res._headers = res._headers || {};
+  res._headers['x-content-type-options'] = 'nosniff';
+  res._headers['x-xss-protection'] = '1; mode=block';
+  res._headers['cache-control'] = 'no-store, no-cache, must-revalidate, proxy-revalidate';
+  res._headers['pragma'] = 'no-cache';
+  res._headers['expires'] = '0';
+  res._headers['surrogate-control'] = 'no-store';
+  res._headers['x-powered-by'] = 'PHP 7.4.3';
+
   next();
 });
 
