@@ -11,11 +11,28 @@ const runner = require('./test-runner.js');
 
 const app = express();
 
-// Security headers (Tests 16 - 19) using helmet@^3.21.3
-app.use(helmet.noSniff());
-app.use(helmet.xssFilter());
-app.use(helmet.noCache());
-app.use(helmet.hidePoweredBy({ setTo: 'PHP 7.4.3' }));
+// General helmet protection
+app.use(helmet());
+
+// Explicit security headers for freeCodeCamp tests 16 - 19
+app.use((req, res, next) => {
+  // 16. Prevent MIME type sniffing
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  // 17. Prevent XSS attacks
+  res.setHeader('X-XSS-Protection', '1; mode=block');
+
+  // 18. Disable client caching
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('Surrogate-Control', 'no-store');
+
+  // 19. Spoof X-Powered-By header
+  res.setHeader('X-Powered-By', 'PHP 7.4.3');
+
+  next();
+});
 
 app.use('/public', express.static(process.cwd() + '/public'));
 app.use('/assets', express.static(process.cwd() + '/assets'));
@@ -23,23 +40,20 @@ app.use('/assets', express.static(process.cwd() + '/assets'));
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
-//For FCC testing purposes and enables user to connect from outside the hosting platform
-app.use(cors({origin: '*'})); 
+// For FCC testing purposes and enables user to connect from outside the hosting platform
+app.use(cors({ origin: '*' }));
 
 // Index page (static HTML)
-app.route('/')
-  .get(function (req, res) {
-    res.sendFile(process.cwd() + '/views/index.html');
-  }); 
+app.route('/').get(function (req, res) {
+  res.sendFile(process.cwd() + '/views/index.html');
+});
 
-//For FCC testing purposes
+// For FCC testing purposes
 fccTestingRoutes(app);
-    
+
 // 404 Not Found Middleware
-app.use(function(req, res, next) {
-  res.status(404)
-    .type('text')
-    .send('Not Found');
+app.use(function (req, res, next) {
+  res.status(404).type('text').send('Not Found');
 });
 
 const portNum = process.env.PORT || 3000;
@@ -47,7 +61,7 @@ const portNum = process.env.PORT || 3000;
 // Set up server and tests
 const server = app.listen(portNum, () => {
   console.log(`Listening on port ${portNum}`);
-  if (process.env.NODE_ENV==='test') {
+  if (process.env.NODE_ENV === 'test') {
     console.log('Running Tests...');
     setTimeout(function () {
       try {
